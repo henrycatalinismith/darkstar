@@ -289,7 +289,12 @@ repo: makefile
 # Screenshots go in screenshots/<app>/<theme>.webp.
 SCREENSHOTS := $(foreach t,$(THEMES),$(foreach a,readme ghostty helix lazygit nvim opencode zellij zed vscode chrome firefox,screenshots/$(a)/$(t).webp))
 
-screenshots: $(SCREENSHOTS)
+screenshots: $(SCREENSHOTS) | doctor
+
+# Checks that everything the screenshot targets need is installed and
+# permitted, so failures show up front instead of as timeouts.
+doctor:
+	@sh -c "$$DOCTOR_SH"
 
 # Every screenshot uses the same window size, in columns and rows.
 SIZE := 110 32
@@ -368,7 +373,7 @@ screenshots/firefox/%.webp: firefox/manifest.json makefile
 	@THEME=$* sh -c "$$FIREFOX_SCREENSHOT_SH" firefox-screenshot $@ 983 664
 	@echo "  $@"
 
-.PHONY: all check palette swatches hexes install clean screenshots gh-pages chrome-store
+.PHONY: all check palette swatches hexes install clean screenshots doctor gh-pages chrome-store
 
 # Publishes index.html and screenshots/ to the gh-pages branch as a single
 # commit that replaces whatever was there, so old screenshots never pile up
@@ -3001,6 +3006,60 @@ wait "$pid" 2>/dev/null || true
 cwebp -quiet -lossless "$out.png" -o "$out" && rm "$out.png"
 endef
 
+define doctor_sh
+failed=0
+ok() { printf '  \342\234\223 %s\n' "$1"; }
+bad() { printf '  \342\234\227 %s: %s\n' "$1" "$2"; failed=1; }
+cmd() {
+  if command -v "$1" > /dev/null 2>&1; then ok "$1"; else bad "$1" "$2"; fi
+}
+app() {
+  if [ -x "$2" ]; then ok "$1"; else bad "$1" "$3"; fi
+}
+
+echo "Commands"
+cmd cwebp "brew install webp"
+cmd osascript "comes with macOS"
+cmd screencapture "comes with macOS"
+cmd pgrep "comes with macOS"
+cmd git "brew install git"
+cmd zsh "comes with macOS"
+cmd hx "brew install helix"
+cmd nvim "brew install neovim"
+cmd lazygit "brew install lazygit"
+cmd zellij "brew install zellij"
+cmd opencode "brew install sst/tap/opencode"
+cmd npx "brew install node"
+
+echo "Apps"
+if open -Ra Ghostty > /dev/null 2>&1; then ok Ghostty; else bad Ghostty "brew install --cask ghostty"; fi
+app Zed /Applications/Zed.app/Contents/MacOS/zed "brew install --cask zed"
+app "VS Code" "/Applications/Visual Studio Code.app/Contents/MacOS/Code" "brew install --cask visual-studio-code"
+if open -Ra Firefox > /dev/null 2>&1; then ok Firefox; else bad Firefox "brew install --cask firefox"; fi
+if [ -n "$CHROME_BIN" ] && [ ! -x "$CHROME_BIN" ]; then
+  bad Chrome "CHROME_BIN=$CHROME_BIN isn't executable"
+fi
+
+echo "Fonts"
+if /usr/sbin/system_profiler SPFontsDataType 2>/dev/null | grep -q 'Family: Lilex'; then
+  ok Lilex
+else
+  bad Lilex "brew install --cask font-lilex"
+fi
+
+echo "Permissions"
+granted() {
+  osascript -l JavaScript -e "ObjC.bindFunction('$1', ['bool', []]); \$.$1()" 2>/dev/null
+}
+[ "$(granted AXIsProcessTrusted)" = true ] && ok Accessibility ||
+  bad Accessibility "System Settings > Privacy & Security > Accessibility > enable this terminal"
+[ "$(granted CGPreflightScreenCaptureAccess)" = true ] && ok "Screen Recording" ||
+  bad "Screen Recording" "System Settings > Privacy & Security > Screen Recording > enable this terminal"
+
+exit $failed
+endef
+
+export DOCTOR_SH := $(value doctor_sh)
 export PALETTE_darkstar := $(value darkstar_palette)
 export PALETTE_lightstar := $(value lightstar_palette)
 export RENDER_AWK := $(value common_awk)$(newline)$(value render_awk)
