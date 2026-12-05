@@ -96,6 +96,18 @@ theme_dark "darkstar"
 theme_light "lightstar"
 ```
 
+The themes include `terminal_colors`, so the Zellij desktop app picks up the
+sixteen ANSI colours too. The cursor colour can only be set in the `terminal`
+block of `config.kdl`:
+
+```kdl
+terminal {
+    theme {
+        cursor "#87979c"
+    }
+}
+```
+
 ## License
 
 [MIT](license)

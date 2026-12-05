@@ -124,5 +124,23 @@ themes {
             player_9 "#0676ba"
             player_10 "#0a7f78"
         }
+        terminal_colors {
+            black "#65747a"
+            red "#e40018"
+            green "#517e03"
+            yellow "#906c04"
+            blue "#0676ba"
+            magenta "#db0381"
+            cyan "#0a7f78"
+            white "#38474b"
+            bright_black "#526165"
+            bright_red "#ad000f"
+            bright_green "#3c5d03"
+            bright_yellow "#6c5000"
+            bright_blue "#00588d"
+            bright_magenta "#a60060"
+            bright_cyan "#025f5a"
+            bright_white "#1b282d"
+        }
     }
 }
